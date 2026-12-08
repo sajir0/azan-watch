@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +44,11 @@ val Vazir = FontFamily(
 fun Screen(@DrawableRes bg: Int, content: @Composable Grid.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         Image(painterResource(bg), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Grid(maxWidth.value / 450f).content()
+        // the layout is a fixed 450 grid: ignore the watch's font-size setting so text never outgrows its box
+        val d = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = 1f)) {
+            Grid(maxWidth.value / 450f).content()
+        }
     }
 }
 
