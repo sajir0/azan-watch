@@ -63,11 +63,15 @@ fun Home(onQibla: () -> Unit, onSettings: () -> Unit) {
 
     Screen(if (night) R.drawable.bg_home_night else R.drawable.bg_home_day) {
         Box(Modifier.at(105f, 26f, 240f, 136f).clickable(onClick = onQibla), Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Vazirmatn's default line box is tall; fixed line heights keep title, time and pill tight together
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy((2 * k).dp),
+            ) {
                 Text("اذان ${next.prayer.fa} به افق ${city.name}", color = Color.White, fontSize = (19 * k).sp,
-                    fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1,
+                    lineHeight = (24 * k).sp, fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1,
                     modifier = Modifier.padding(horizontal = (16 * k).dp))
-                Text(next.time.hhmm(), color = Color.White, fontSize = (56 * k).sp,
+                Text(next.time.hhmm(), color = Color.White, fontSize = (56 * k).sp, lineHeight = (60 * k).sp,
                     fontWeight = FontWeight.ExtraBold, fontFamily = Vazir)
                 Box(
                     Modifier.height((32 * k).dp).clip(RoundedCornerShape((16 * k).dp)).background(Gold)
