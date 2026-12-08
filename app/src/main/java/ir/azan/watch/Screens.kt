@@ -64,16 +64,17 @@ fun Home(onQibla: () -> Unit, onSettings: () -> Unit) {
     Screen(if (night) R.drawable.bg_home_night else R.drawable.bg_home_day) {
         Box(Modifier.at(105f, 26f, 240f, 136f).clickable(onClick = onQibla), Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("اذان ${next.prayer.fa} به افق ${city.name}", color = Color.White, fontSize = (16 * k).sp,
-                    fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1)
+                Text("اذان ${next.prayer.fa} به افق ${city.name}", color = Color.White, fontSize = (19 * k).sp,
+                    fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1,
+                    modifier = Modifier.padding(horizontal = (16 * k).dp))
                 Text(next.time.hhmm(), color = Color.White, fontSize = (56 * k).sp,
                     fontWeight = FontWeight.ExtraBold, fontFamily = Vazir)
                 Box(
-                    Modifier.height((28 * k).dp).clip(RoundedCornerShape((14 * k).dp)).background(Gold)
-                        .padding(horizontal = (12 * k).dp),
+                    Modifier.height((32 * k).dp).clip(RoundedCornerShape((16 * k).dp)).background(Gold)
+                        .padding(horizontal = (20 * k).dp),
                     Alignment.Center,
                 ) {
-                    Text(remaining(now, next.time), color = Navy, fontSize = (15 * k).sp,
+                    Text(remaining(now, next.time), color = Navy, fontSize = (17 * k).sp,
                         fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1)
                 }
             }
