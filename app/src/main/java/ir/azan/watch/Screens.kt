@@ -198,8 +198,9 @@ fun SettingsScreen() {
             prefs.alerts = alerts; Alarms.schedule(ctx)
         },
         Triple("آزمایش", "اجرا") {
-            ctx.startActivity(
-                Intent(ctx, AlertActivity::class.java)
+            // same path as a real azan: notification + sound + full-screen alert
+            ctx.sendBroadcast(
+                Intent(ctx, AzanReceiver::class.java)
                     .putExtra("p", Prayer.DHUHR.ordinal).putExtra("t", System.currentTimeMillis())
             )
         },

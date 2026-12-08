@@ -8,6 +8,9 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import java.time.ZonedDateTime
@@ -44,8 +47,15 @@ class AzanReceiver : BroadcastReceiver() {
         val p = i.getIntExtra("p", 0)
         val t = i.getLongExtra("t", System.currentTimeMillis())
         val nm = ctx.getSystemService(NotificationManager::class.java)
+        // res/raw/azan.* if the app ships one, otherwise the watch's alarm tone. Alarm usage bypasses silent/DND;
+        // the channel plays the whole file and "stop" cancels the notification, which stops the sound.
+        val raw = ctx.resources.getIdentifier("azan", "raw", ctx.packageName)
+        val sound = if (raw != 0) Uri.parse("android.resource://${ctx.packageName}/$raw")
+        else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         nm.createNotificationChannel(
-            NotificationChannel("azan", "اذان", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel("azan2", "اذان", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(sound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 500, 300, 500, 300, 500)
             }
@@ -58,7 +68,7 @@ class AzanReceiver : BroadcastReceiver() {
         )
         nm.notify(
             1,
-            NotificationCompat.Builder(ctx, "azan")
+            NotificationCompat.Builder(ctx, "azan2")
                 .setSmallIcon(R.drawable.ic_qibla_arrow)
                 .setContentTitle("وقت اذان ${Prayer.values()[p].fa}")
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
