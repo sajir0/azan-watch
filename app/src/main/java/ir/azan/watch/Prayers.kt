@@ -1,6 +1,10 @@
 package ir.azan.watch
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import com.batoulapps.adhan.CalculationParameters
 import com.batoulapps.adhan.CalculationMethod
 import com.batoulapps.adhan.Coordinates
 import com.batoulapps.adhan.PrayerTimes
@@ -41,14 +45,19 @@ class Prefs(ctx: Context) {
 
 /** Bumped by Settings so Home/Tile-driven screens re-read Prefs. */
 object Live {
-    var version by androidx.compose.runtime.mutableIntStateOf(0)
+    var version by mutableIntStateOf(0)
 }
+
+// University of Tehran: fajr 17.7, isha 14. adhan 1.2.1 has no 4.5 deg maghrib angle,
+// shortcut: maghrib = sunset + 17 min (within ~2 min of the true angle year-round at Iran's latitudes), upgrade to adhan2 for TEHRAN.
+private val TEHRAN = CalculationParameters(17.7, 14.0, CalculationMethod.OTHER)
+    .also { it.adjustments.maghrib = 17 }
 
 fun prayerTimes(city: City, d: LocalDate): Map<Prayer, ZonedDateTime> {
     val pt = PrayerTimes(
         Coordinates(city.lat, city.lon),
         DateComponents(d.year, d.monthValue, d.dayOfMonth),
-        CalculationMethod.TEHRAN.parameters,
+        TEHRAN,
     )
     val z = ZoneId.systemDefault()
     return mapOf(
