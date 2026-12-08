@@ -1,0 +1,82 @@
+package ir.azan.watch
+
+import android.content.Context
+import com.batoulapps.adhan.CalculationMethod
+import com.batoulapps.adhan.Coordinates
+import com.batoulapps.adhan.PrayerTimes
+import com.batoulapps.adhan.data.DateComponents
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+data class City(val name: String, val lat: Double, val lon: Double)
+
+val CITIES = listOf(
+    City("تهران", 35.6892, 51.3890),
+    City("مشهد", 36.2605, 59.6168),
+    City("اصفهان", 32.6546, 51.6680),
+    City("شیراز", 29.5918, 52.5837),
+    City("تبریز", 38.0962, 46.2738),
+    City("اهواز", 31.3183, 48.6706),
+    City("قم", 34.6401, 50.8764),
+)
+
+enum class Prayer(val fa: String) {
+    FAJR("صبح"), SUNRISE("طلوع"), DHUHR("ظهر"), ASR("عصر"), MAGHRIB("مغرب"), ISHA("عشاء")
+}
+
+class Prefs(ctx: Context) {
+    private val sp = ctx.getSharedPreferences("azan", Context.MODE_PRIVATE)
+    var cityIdx: Int
+        get() = sp.getInt("city", 0).coerceIn(CITIES.indices)
+        set(v) = sp.edit().putInt("city", v).apply()
+    var alerts: Boolean
+        get() = sp.getBoolean("alerts", true)
+        set(v) = sp.edit().putBoolean("alerts", v).apply()
+    val city get() = CITIES[cityIdx]
+}
+
+/** Bumped by Settings so Home/Tile-driven screens re-read Prefs. */
+object Live {
+    var version by androidx.compose.runtime.mutableIntStateOf(0)
+}
+
+fun prayerTimes(city: City, d: LocalDate): Map<Prayer, ZonedDateTime> {
+    val pt = PrayerTimes(
+        Coordinates(city.lat, city.lon),
+        DateComponents(d.year, d.monthValue, d.dayOfMonth),
+        CalculationMethod.TEHRAN.parameters,
+    )
+    val z = ZoneId.systemDefault()
+    return mapOf(
+        Prayer.FAJR to pt.fajr, Prayer.SUNRISE to pt.sunrise, Prayer.DHUHR to pt.dhuhr,
+        Prayer.ASR to pt.asr, Prayer.MAGHRIB to pt.maghrib, Prayer.ISHA to pt.isha,
+    ).mapValues { it.value.toInstant().atZone(z) }
+}
+
+data class Next(val prayer: Prayer, val time: ZonedDateTime)
+
+/** Next azan (sunrise is not an azan). Tomorrow's fajr once isha has passed. */
+fun nextAzan(city: City, now: ZonedDateTime): Next {
+    for (day in 0L..1L) {
+        prayerTimes(city, now.toLocalDate().plusDays(day))
+            .filter { it.key != Prayer.SUNRISE && it.value.isAfter(now) }
+            .minByOrNull { it.value }
+            ?.let { return Next(it.key, it.value) }
+    }
+    error("no next prayer") // unreachable: tomorrow's fajr is always after now
+}
+
+fun String.fa() = map { if (it in '0'..'9') '۰' + (it - '0') else it }.joinToString("")
+
+private val HHMM = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+fun ZonedDateTime.hhmm() = format(HHMM).fa()
+
+fun remaining(from: ZonedDateTime, to: ZonedDateTime): String {
+    val m = (Duration.between(from, to).seconds + 59) / 60
+    val h = m / 60
+    return (if (h > 0) "$h ساعت و ${m % 60} دقیقه" else "$m دقیقه").fa()
+}
