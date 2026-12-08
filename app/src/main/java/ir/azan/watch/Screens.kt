@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -62,7 +64,21 @@ fun Home(onQibla: () -> Unit, onSettings: () -> Unit) {
     val night = now.isBefore(today.getValue(Prayer.SUNRISE)) || !now.isBefore(today.getValue(Prayer.MAGHRIB))
 
     Screen(if (night) R.drawable.bg_home_night else R.drawable.bg_home_day) {
-        Box(Modifier.at(105f, 26f, 240f, 136f).clickable(onClick = onQibla), Alignment.Center) {
+      // swipe up -> settings, swipe right-to-left -> qibla (left-to-right stays the system "back" swipe)
+      Box(Modifier.at(0f, 0f, 450f, 450f).pointerInput(Unit) {
+        var dx = 0f
+        var dy = 0f
+        detectDragGestures(
+            onDragStart = { dx = 0f; dy = 0f },
+            onDrag = { _, d -> dx += d.x; dy += d.y },
+            onDragEnd = {
+                val min = size.width * 0.15f
+                if (abs(dy) > abs(dx) && dy < -min) onSettings()
+                else if (abs(dx) > abs(dy) && dx < -min) onQibla()
+            },
+        )
+      }) {
+        Box(Modifier.at(105f, 26f, 240f, 136f), Alignment.Center) {
             // Vazirmatn's default line box is tall; fixed line heights keep title, time and pill tight together
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -92,13 +108,14 @@ fun Home(onQibla: () -> Unit, onSettings: () -> Unit) {
         Prayer.values().filter { it != next.prayer }.zip(slots).forEach { (p, s) ->
             val t = today.getValue(p)
             val c = if (night && t.isBefore(now)) PassedNight else Color.White
-            Box(Modifier.at(s[0], s[1], s[2], 56f).clickable(onClick = onSettings), Alignment.Center) {
+            Box(Modifier.at(s[0], s[1], s[2], 56f), Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(p.fa, color = c, fontSize = (14 * k).sp, fontWeight = FontWeight.Bold, fontFamily = Vazir)
                     Text(t.hhmm(), color = c, fontSize = (23 * k).sp, fontWeight = FontWeight.ExtraBold, fontFamily = Vazir)
                 }
             }
         }
+      }
     }
 }
 
