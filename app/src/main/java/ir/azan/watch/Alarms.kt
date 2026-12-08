@@ -18,7 +18,7 @@ object Alarms {
     )
 
     fun setAt(ctx: Context, millis: Long, prayer: Prayer) {
-        // setAlarmClock is exact and needs no special permission (SCHEDULE_EXACT_ALARM is off by default on Android 14)
+        // setAlarmClock is exact; on Android 14 it needs USE_EXACT_ALARM (auto-granted at install for alarm-type apps)
         val show = PendingIntent.getActivity(
             ctx, 2, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
