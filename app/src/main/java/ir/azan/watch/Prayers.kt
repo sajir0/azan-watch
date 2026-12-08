@@ -48,9 +48,19 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("auto", true)
         set(v) = sp.edit().putBoolean("auto", v).apply()
     var fix: City?
-        get() = if (sp.contains("lat")) City("موقعیت من", sp.getFloat("lat", 0f).toDouble(), sp.getFloat("lon", 0f).toDouble()) else null
+        get() = if (sp.contains("lat")) sp.getFloat("lat", 0f).toDouble().let { lat ->
+            val lon = sp.getFloat("lon", 0f).toDouble()
+            City(cityNear(lat, lon), lat, lon)
+        } else null
         set(v) { if (v != null) sp.edit().putFloat("lat", v.lat.toFloat()).putFloat("lon", v.lon.toFloat()).apply() }
     val city get() = (if (auto) fix else null) ?: CITIES[cityIdx]
+}
+
+/** Name of the listed city within ~60 km of the fix, else a generic label (the list is short, not a geocoder). */
+fun cityNear(lat: Double, lon: Double): String {
+    val k = Math.cos(Math.toRadians(lat))
+    val c = CITIES.minByOrNull { Math.hypot(it.lat - lat, (it.lon - lon) * k) }!!
+    return if (Math.hypot(c.lat - lat, (c.lon - lon) * k) * 111 < 60) c.name else "موقعیت شما"
 }
 
 /** Bumped by Settings so Home/Tile-driven screens re-read Prefs. */
