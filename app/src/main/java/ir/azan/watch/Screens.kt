@@ -1,6 +1,7 @@
 package ir.azan.watch
 
 import android.content.Intent
+import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -96,6 +97,11 @@ fun Home(onQibla: () -> Unit, onSettings: () -> Unit) {
 fun QiblaScreen() {
     val ctx = LocalContext.current
     val bearing = remember { Qibla(Coordinates(Prefs(ctx).city.lat, Prefs(ctx).city.lon)).direction.toFloat() }
+    // sensor azimuth is relative to magnetic north, the qibla bearing to true north
+    val declination = remember {
+        val c = Prefs(ctx).city
+        GeomagneticField(c.lat.toFloat(), c.lon.toFloat(), 0f, System.currentTimeMillis()).declination
+    }
     var heading by remember { mutableFloatStateOf(0f) }
     var hasSensor by remember { mutableStateOf(true) }
 
@@ -108,7 +114,7 @@ fun QiblaScreen() {
             override fun onSensorChanged(e: SensorEvent) {
                 SensorManager.getRotationMatrixFromVector(r, e.values)
                 SensorManager.getOrientation(r, o)
-                heading = Math.toDegrees(o[0].toDouble()).toFloat()
+                heading = Math.toDegrees(o[0].toDouble()).toFloat() + declination
             }
             override fun onAccuracyChanged(s: Sensor?, a: Int) {}
         }

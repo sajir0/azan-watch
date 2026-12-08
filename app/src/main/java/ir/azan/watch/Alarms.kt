@@ -18,11 +18,12 @@ object Alarms {
     )
 
     fun setAt(ctx: Context, millis: Long, prayer: Prayer) {
-        val am = ctx.getSystemService(AlarmManager::class.java)
-        val pi = pending(ctx, prayer, millis)
-        // shortcut: falls back to inexact alarm if exact-alarm permission is off, upgrade by prompting the user
-        if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
-        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
+        // setAlarmClock is exact and needs no special permission (SCHEDULE_EXACT_ALARM is off by default on Android 14)
+        val show = PendingIntent.getActivity(
+            ctx, 2, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        ctx.getSystemService(AlarmManager::class.java)
+            .setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), pending(ctx, prayer, millis))
     }
 
     fun schedule(ctx: Context) {
