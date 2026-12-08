@@ -94,5 +94,6 @@ fun ZonedDateTime.hhmm() = format(HHMM).fa()
 fun remaining(from: ZonedDateTime, to: ZonedDateTime): String {
     val m = (Duration.between(from, to).seconds + 59) / 60
     val h = m / 60
-    return (if (h > 0) "$h ساعت و ${m % 60} دقیقه" else "$m دقیقه").fa()
+    // leading RLM so the number stays on the right in right-to-left text
+    return "‏" + (if (h > 0) "$h ساعت و ${m % 60} دقیقه" else "$m دقیقه").fa()
 }

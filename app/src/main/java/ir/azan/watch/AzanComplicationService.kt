@@ -27,7 +27,7 @@ class AzanComplicationService : SuspendingComplicationDataSourceService() {
         }
     }
 
-    override fun getPreviewData(type: ComplicationType) = data(type, "ظهر", "۱۲:۳۰".fa())
+    override fun getPreviewData(type: ComplicationType) = data(type, "ظهر", "۱۲:۳۰")
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         val n = nextAzan(Prefs(this).city, ZonedDateTime.now())

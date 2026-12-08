@@ -1,6 +1,10 @@
 package ir.azan.watch
 
+import android.app.NotificationManager
 import android.content.Intent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import android.hardware.GeomagneticField
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -60,8 +64,8 @@ fun Home(onQibla: () -> Unit, onSettings: () -> Unit) {
     Screen(if (night) R.drawable.bg_home_night else R.drawable.bg_home_day) {
         Box(Modifier.at(105f, 26f, 240f, 136f).clickable(onClick = onQibla), Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("اذان ${next.prayer.fa}", color = Color.White, fontSize = (18 * k).sp,
-                    fontWeight = FontWeight.Bold, fontFamily = Vazir)
+                Text("اذان ${next.prayer.fa} به افق ${city.name}", color = Color.White, fontSize = (16 * k).sp,
+                    fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1)
                 Text(next.time.hhmm(), color = Color.White, fontSize = (56 * k).sp,
                     fontWeight = FontWeight.ExtraBold, fontFamily = Vazir)
                 Box(
@@ -141,6 +145,7 @@ fun QiblaScreen() {
 fun SettingsScreen() {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
+    Live.version // recompose when a GPS fix arrives
     var cityIdx by remember { mutableStateOf(prefs.cityIdx) }
     var alerts by remember { mutableStateOf(prefs.alerts) }
 
@@ -148,17 +153,24 @@ fun SettingsScreen() {
 
     val rows = listOf<Triple<String, String, () -> Unit>>(
         // cycle: خودکار (GPS) -> each fixed city -> back to خودکار
-        Triple("موقعیت", if (auto) "خودکار" else CITIES[cityIdx].name) {
+        Triple("موقعیت", when {
+            !auto -> CITIES[cityIdx].name
+            prefs.fix == null -> "خودکار (${CITIES[cityIdx].name})" // no GPS fix yet: the fallback city is in use
+            else -> "خودکار"
+        }) {
             if (auto) { auto = false; cityIdx = 0 }
             else if (cityIdx + 1 == CITIES.size) { auto = true; refreshLocation(ctx) }
             else cityIdx++
             prefs.auto = auto; prefs.cityIdx = cityIdx; Live.version++; Alarms.schedule(ctx)
         },
-        Triple("اذان", if (alerts) "روشن" else "خاموش") {
+        Triple("اذان", when {
+            !alerts -> "خاموش"
+            !ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled() -> "بدون اجازه"
+            else -> "روشن"
+        }) {
             alerts = !alerts
             prefs.alerts = alerts; Alarms.schedule(ctx)
         },
-        Triple("روش", "تهران") {}, // fixed: Institute of Geophysics, University of Tehran
         Triple("آزمایش", "اجرا") {
             ctx.startActivity(
                 Intent(ctx, AlertActivity::class.java)
@@ -176,17 +188,19 @@ fun SettingsScreen() {
         ) {
             itemsIndexed(rows) { i, (label, value, onClick) ->
                 val w = if (i == 0 || i == rows.lastIndex) 340f else 380f
-                Row(
-                    Modifier.width((w * k).dp).height((70 * k).dp)
-                        .clip(RoundedCornerShape((35 * k).dp))
-                        .background(Color(0xFF96AFF0).copy(alpha = 0.22f))
-                        .clickable(onClick = onClick)
-                        .padding(horizontal = (28 * k).dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(label, color = Color.White, fontSize = (20 * k).sp, fontFamily = Vazir)
-                    Text(value, color = Gold, fontSize = (20 * k).sp, fontFamily = Vazir)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { // label on the right
+                    Row(
+                        Modifier.width((w * k).dp).height((70 * k).dp)
+                            .clip(RoundedCornerShape((35 * k).dp))
+                            .background(Color(0xFF96AFF0).copy(alpha = 0.22f))
+                            .clickable(onClick = onClick)
+                            .padding(horizontal = (28 * k).dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(label, color = Color.White, fontSize = (20 * k).sp, fontFamily = Vazir)
+                        Text(value, color = Gold, fontSize = (20 * k).sp, fontFamily = Vazir)
+                    }
                 }
             }
         }

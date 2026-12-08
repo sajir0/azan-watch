@@ -37,4 +37,5 @@ dependencies {
     implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
     implementation("com.google.guava:guava:33.2.1-android")
     implementation("com.batoulapps.adhan:adhan:1.2.1")
+    testImplementation("junit:junit:4.13.2")
 }

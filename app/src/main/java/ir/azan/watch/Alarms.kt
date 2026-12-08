@@ -5,9 +5,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import java.time.ZonedDateTime
 
 object Alarms {
@@ -67,6 +69,9 @@ class AzanReceiver : BroadcastReceiver() {
                 .build(),
         )
         Alarms.schedule(ctx) // chain the next one
+        // refresh watch-face complications now instead of waiting for the 5-minute poll
+        ComplicationDataSourceUpdateRequester
+            .create(ctx, ComponentName(ctx, AzanComplicationService::class.java)).requestUpdateAll()
     }
 }
 
