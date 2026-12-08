@@ -40,7 +40,14 @@ class Prefs(ctx: Context) {
     var alerts: Boolean
         get() = sp.getBoolean("alerts", true)
         set(v) = sp.edit().putBoolean("alerts", v).apply()
-    val city get() = CITIES[cityIdx]
+    /** true = use the last GPS fix (falls back to the chosen city until one exists). */
+    var auto: Boolean
+        get() = sp.getBoolean("auto", true)
+        set(v) = sp.edit().putBoolean("auto", v).apply()
+    var fix: City?
+        get() = if (sp.contains("lat")) City("موقعیت من", sp.getFloat("lat", 0f).toDouble(), sp.getFloat("lon", 0f).toDouble()) else null
+        set(v) { if (v != null) sp.edit().putFloat("lat", v.lat.toFloat()).putFloat("lon", v.lon.toFloat()).apply() }
+    val city get() = (if (auto) fix else null) ?: CITIES[cityIdx]
 }
 
 /** Bumped by Settings so Home/Tile-driven screens re-read Prefs. */

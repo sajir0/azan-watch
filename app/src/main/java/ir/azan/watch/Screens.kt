@@ -138,10 +138,15 @@ fun SettingsScreen() {
     var cityIdx by remember { mutableStateOf(prefs.cityIdx) }
     var alerts by remember { mutableStateOf(prefs.alerts) }
 
+    var auto by remember { mutableStateOf(prefs.auto) }
+
     val rows = listOf<Triple<String, String, () -> Unit>>(
-        Triple("شهر", CITIES[cityIdx].name) {
-            cityIdx = (cityIdx + 1) % CITIES.size
-            prefs.cityIdx = cityIdx; Live.version++; Alarms.schedule(ctx)
+        // cycle: خودکار (GPS) -> each fixed city -> back to خودکار
+        Triple("موقعیت", if (auto) "خودکار" else CITIES[cityIdx].name) {
+            if (auto) { auto = false; cityIdx = 0 }
+            else if (cityIdx + 1 == CITIES.size) { auto = true; refreshLocation(ctx) }
+            else cityIdx++
+            prefs.auto = auto; prefs.cityIdx = cityIdx; Live.version++; Alarms.schedule(ctx)
         },
         Triple("اذان", if (alerts) "روشن" else "خاموش") {
             alerts = !alerts
