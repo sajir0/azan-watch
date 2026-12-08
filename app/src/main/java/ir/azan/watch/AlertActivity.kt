@@ -1,6 +1,6 @@
 package ir.azan.watch
 
-import android.app.NotificationManager
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,7 +15,7 @@ import java.time.ZoneId
 
 class AlertActivity : ComponentActivity() {
     private fun dismiss() {
-        getSystemService(NotificationManager::class.java).cancel(1)
+        stopService(Intent(this, AzanService::class.java)) // stops the sound and removes its notification
         finish()
     }
 

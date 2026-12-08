@@ -20,15 +20,16 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 fun refreshLocation(ctx: Context) {
     if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
     val lm = ctx.getSystemService(LocationManager::class.java)
-    val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        .firstOrNull { lm.isProviderEnabled(it) } ?: return
-    lm.getCurrentLocation(provider, null, ctx.mainExecutor) { loc ->
-        if (loc != null) {
-            Prefs(ctx).fix = City("موقعیت من", loc.latitude, loc.longitude)
-            Live.version++
-            Alarms.schedule(ctx)
-        }
+    fun save(loc: android.location.Location) {
+        Prefs(ctx).fix = City("موقعیت من", loc.latitude, loc.longitude)
+        Live.version++
+        Alarms.schedule(ctx)
     }
+    // 1) newest fix any app already has (works indoors), 2) ask GPS / network for a fresh one
+    val live = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { lm.isProviderEnabled(it) }
+    (live + LocationManager.PASSIVE_PROVIDER).mapNotNull { lm.getLastKnownLocation(it) }
+        .maxByOrNull { it.time }?.let(::save)
+    live.forEach { p -> lm.getCurrentLocation(p, null, ctx.mainExecutor) { it?.let(::save) } }
 }
 
 class MainActivity : ComponentActivity() {

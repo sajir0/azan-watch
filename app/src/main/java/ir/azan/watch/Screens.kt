@@ -185,7 +185,7 @@ fun SettingsScreen() {
             else -> "خودکار"
         }) {
             if (auto) { auto = false; cityIdx = 0 }
-            else if (cityIdx + 1 == CITIES.size) { auto = true; refreshLocation(ctx) }
+            else if (cityIdx + 1 == CITIES.size) { auto = true; cityIdx = 0; refreshLocation(ctx) } // fallback city = Tehran, not the last one cycled
             else cityIdx++
             prefs.auto = auto; prefs.cityIdx = cityIdx; Live.version++; Alarms.schedule(ctx)
         },
@@ -198,10 +198,12 @@ fun SettingsScreen() {
             prefs.alerts = alerts; Alarms.schedule(ctx)
         },
         Triple("آزمایش", "اجرا") {
-            // same path as a real azan: notification + sound + full-screen alert
-            ctx.sendBroadcast(
-                Intent(ctx, AzanReceiver::class.java)
-                    .putExtra("p", Prayer.DHUHR.ordinal).putExtra("t", System.currentTimeMillis())
+            // plays the real azan service, and opens the alert screen right away (a real alarm only gets a
+            // full-screen alert when the watch screen is off; with the screen on it shows a notification)
+            val now = System.currentTimeMillis()
+            Alarms.ring(ctx, Prayer.DHUHR, now)
+            ctx.startActivity(
+                Intent(ctx, AlertActivity::class.java).putExtra("p", Prayer.DHUHR.ordinal).putExtra("t", now)
             )
         },
     )
