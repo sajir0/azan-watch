@@ -31,8 +31,11 @@ val CITIES = listOf(
 enum class Prayer(val fa: String) {
     FAJR("صبح"), SUNRISE("طلوع"), DHUHR("ظهر"), ASR("عصر"), MAGHRIB("مغرب"), MIDNIGHT("نیمه‌شب");
 
-    /** Sunrise and the Sharia midnight are shown, but no azan rings for them. */
-    val rings get() = this != SUNRISE && this != MIDNIGHT
+    /** Counted as "next prayer" on screen: everything except sunrise and the Sharia midnight. */
+    val shown get() = this != SUNRISE && this != MIDNIGHT
+
+    /** The azan (sound + alert) only rings for these three. */
+    val rings get() = this == FAJR || this == DHUHR || this == MAGHRIB
 }
 
 class Prefs(ctx: Context) {
@@ -91,11 +94,14 @@ fun prayerTimes(city: City, d: LocalDate): Map<Prayer, ZonedDateTime> {
 
 data class Next(val prayer: Prayer, val time: ZonedDateTime)
 
-/** Next azan (sunrise and midnight are not azans). Tomorrow's fajr once maghrib has passed. */
-fun nextAzan(city: City, now: ZonedDateTime): Next {
+/**
+ * Next prayer to show (ringOnly = false) or next azan that actually rings (ringOnly = true).
+ * Tomorrow's fajr once maghrib has passed.
+ */
+fun nextAzan(city: City, now: ZonedDateTime, ringOnly: Boolean = false): Next {
     for (day in 0L..1L) {
         prayerTimes(city, now.toLocalDate().plusDays(day))
-            .filter { it.key.rings && it.value.isAfter(now) }
+            .filter { (if (ringOnly) it.key.rings else it.key.shown) && it.value.isAfter(now) }
             .minByOrNull { it.value }
             ?.let { return Next(it.key, it.value) }
     }

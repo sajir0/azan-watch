@@ -32,7 +32,7 @@ object Alarms {
             ctx.getSystemService(AlarmManager::class.java).cancel(pending(ctx, Prayer.FAJR, 0))
             return
         }
-        val n = nextAzan(p.city, ZonedDateTime.now())
+        val n = nextAzan(p.city, ZonedDateTime.now(), ringOnly = true)
         setAt(ctx, n.time.toInstant().toEpochMilli(), n.prayer)
     }
 

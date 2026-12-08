@@ -36,6 +36,8 @@ class PrayersTest {
 
     @Test fun afternoonNextIsAsr() = assertEquals(Prayer.ASR, nextAzan(tehran, at(13)).prayer)
 
+    @Test fun asrIsShownButNeverRings() = assertEquals(Prayer.MAGHRIB, nextAzan(tehran, at(13), ringOnly = true).prayer)
+
     @Test fun sunriseIsNeverTheNextAzan() = assertEquals(Prayer.DHUHR, nextAzan(tehran, at(6, 30)).prayer)
 
     @Test fun persianDigits() = assertEquals("۱۲:۳۰", "12:30".fa())
