@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -84,11 +85,14 @@ fun Home(onQibla: () -> Unit, onSettings: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy((2 * k).dp),
             ) {
+                // Text(lineHeight=) did not shrink Vazirmatn's line box on the watch, so fix the heights explicitly
                 Text("اذان ${next.prayer.fa} به افق ${city.name}", color = Color.White, fontSize = (19 * k).sp,
-                    lineHeight = (24 * k).sp, fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1,
-                    modifier = Modifier.padding(horizontal = (16 * k).dp))
-                Text(next.time.hhmm(), color = Color.White, fontSize = (56 * k).sp, lineHeight = (60 * k).sp,
-                    fontWeight = FontWeight.ExtraBold, fontFamily = Vazir)
+                    fontWeight = FontWeight.Bold, fontFamily = Vazir, maxLines = 1,
+                    modifier = Modifier.padding(horizontal = (16 * k).dp)
+                        .height((24 * k).dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true))
+                Text(next.time.hhmm(), color = Color.White, fontSize = (56 * k).sp,
+                    fontWeight = FontWeight.ExtraBold, fontFamily = Vazir,
+                    modifier = Modifier.height((60 * k).dp).wrapContentHeight(Alignment.CenterVertically, unbounded = true))
                 Box(
                     Modifier.height((32 * k).dp).clip(RoundedCornerShape((16 * k).dp)).background(Gold)
                         .padding(horizontal = (20 * k).dp),
