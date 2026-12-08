@@ -15,10 +15,23 @@ class PrayersTest {
 
     @Before fun useTehranZone() = TimeZone.setDefault(TimeZone.getTimeZone(zone))
 
-    @Test fun afterIshaNextIsTomorrowsFajr() {
+    @Test fun afterMaghribNextIsTomorrowsFajr() {
         val n = nextAzan(tehran, at(23))
         assertEquals(Prayer.FAJR, n.prayer)
         assertEquals(LocalDate.of(2026, 12, 9), n.time.toLocalDate())
+    }
+
+    @Test fun midnightIsNeverTheNextAzan() = assertEquals(Prayer.FAJR, nextAzan(tehran, at(20)).prayer)
+
+    @Test fun shariaMidnightIsBetweenSunsetAndTomorrowsFajr() {
+        val t = prayerTimes(tehran, LocalDate.of(2026, 12, 8))
+        val mid = t.getValue(Prayer.MIDNIGHT)
+        val tomorrowFajr = prayerTimes(tehran, LocalDate.of(2026, 12, 9)).getValue(Prayer.FAJR)
+        val sunset = t.getValue(Prayer.MAGHRIB).minusMinutes(17)
+        // exactly halfway (to the minute) and in the evening
+        val gap = java.time.Duration.between(sunset, mid).toMinutes() - java.time.Duration.between(mid, tomorrowFajr).toMinutes()
+        assertEquals(true, kotlin.math.abs(gap) <= 1)
+        assertEquals(true, mid.hour in 22..23)
     }
 
     @Test fun afternoonNextIsAsr() = assertEquals(Prayer.ASR, nextAzan(tehran, at(13)).prayer)

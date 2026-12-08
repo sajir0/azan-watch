@@ -29,7 +29,10 @@ val CITIES = listOf(
 )
 
 enum class Prayer(val fa: String) {
-    FAJR("صبح"), SUNRISE("طلوع"), DHUHR("ظهر"), ASR("عصر"), MAGHRIB("مغرب"), ISHA("عشاء")
+    FAJR("صبح"), SUNRISE("طلوع"), DHUHR("ظهر"), ASR("عصر"), MAGHRIB("مغرب"), MIDNIGHT("نیمه‌شب");
+
+    /** Sunrise and the Sharia midnight are shown, but no azan rings for them. */
+    val rings get() = this != SUNRISE && this != MIDNIGHT
 }
 
 class Prefs(ctx: Context) {
@@ -55,31 +58,34 @@ object Live {
     var version by mutableIntStateOf(0)
 }
 
-// University of Tehran: fajr 17.7, isha 14. adhan 1.2.1 has no 4.5 deg maghrib angle,
+// University of Tehran: fajr 17.7. adhan 1.2.1 has no 4.5 deg maghrib angle,
 // shortcut: maghrib = sunset + 17 min (within ~2 min of the true angle year-round at Iran's latitudes), upgrade to adhan2 for TEHRAN.
+private const val MAGHRIB_DELAY_MIN = 17
 private val TEHRAN = CalculationParameters(17.7, 14.0, CalculationMethod.OTHER)
-    .also { it.adjustments.maghrib = 17 }
+    .also { it.adjustments.maghrib = MAGHRIB_DELAY_MIN }
 
 fun prayerTimes(city: City, d: LocalDate): Map<Prayer, ZonedDateTime> {
-    val pt = PrayerTimes(
-        Coordinates(city.lat, city.lon),
-        DateComponents(d.year, d.monthValue, d.dayOfMonth),
-        TEHRAN,
+    fun at(day: LocalDate) = PrayerTimes(
+        Coordinates(city.lat, city.lon), DateComponents(day.year, day.monthValue, day.dayOfMonth), TEHRAN,
     )
+    val pt = at(d)
+    // Sharia midnight (Jafari): halfway between sunset and tomorrow's fajr
+    val sunset = pt.maghrib.time - MAGHRIB_DELAY_MIN * 60_000L
+    val midnight = java.util.Date(sunset + (at(d.plusDays(1)).fajr.time - sunset) / 2)
     val z = ZoneId.systemDefault()
     return mapOf(
         Prayer.FAJR to pt.fajr, Prayer.SUNRISE to pt.sunrise, Prayer.DHUHR to pt.dhuhr,
-        Prayer.ASR to pt.asr, Prayer.MAGHRIB to pt.maghrib, Prayer.ISHA to pt.isha,
+        Prayer.ASR to pt.asr, Prayer.MAGHRIB to pt.maghrib, Prayer.MIDNIGHT to midnight,
     ).mapValues { it.value.toInstant().atZone(z) }
 }
 
 data class Next(val prayer: Prayer, val time: ZonedDateTime)
 
-/** Next azan (sunrise is not an azan). Tomorrow's fajr once isha has passed. */
+/** Next azan (sunrise and midnight are not azans). Tomorrow's fajr once maghrib has passed. */
 fun nextAzan(city: City, now: ZonedDateTime): Next {
     for (day in 0L..1L) {
         prayerTimes(city, now.toLocalDate().plusDays(day))
-            .filter { it.key != Prayer.SUNRISE && it.value.isAfter(now) }
+            .filter { it.key.rings && it.value.isAfter(now) }
             .minByOrNull { it.value }
             ?.let { return Next(it.key, it.value) }
     }
